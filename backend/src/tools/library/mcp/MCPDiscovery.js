@@ -2,6 +2,7 @@ import { readFile, access } from 'fs/promises';
 import { homedir } from 'os';
 import { join } from 'path';
 import fetch from 'node-fetch';
+import PathManager from '../../../utils/PathManager.js';
 
 /**
  * MCP Discovery - Automatic server discovery from multiple sources
@@ -25,16 +26,24 @@ class MCPDiscovery {
     // 1. Current directory mcp.json
     await this._discoverFromFile('./mcp.json', 'current directory');
 
-    // 2. User config directory
+    // 2. App user data (PathManager)
+    try {
+      const userDataPath = PathManager.getPath('mcp.json');
+      await this._discoverFromFile(userDataPath, 'user data');
+    } catch (err) {
+      console.warn('[MCPDiscovery] Error reading user data mcp.json:', err.message);
+    }
+
+    // 3. User config directory
     await this._discoverFromUserConfig();
 
-    // 3. VSCode workspace
+    // 4. VSCode workspace
     await this._discoverFromFile('./.vscode/mcp.json', 'VSCode workspace');
 
-    // 4. Environment variable
+    // 5. Environment variable
     await this._discoverFromEnv();
 
-    // 5. Well-known endpoints (if base URLs provided)
+    // 6. Well-known endpoints (if base URLs provided)
     if (options.baseUrls && Array.isArray(options.baseUrls)) {
       for (const baseUrl of options.baseUrls) {
         await this._discoverFromWellKnown(baseUrl);

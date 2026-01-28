@@ -502,6 +502,15 @@ async function universalChatHandler(req, res, context = {}) {
     // Prepare messages - filter out any corrupted messages first, then clone
     messages = messageInput
       .filter((msg) => msg && msg.role && msg.content !== undefined)
+      .filter((msg) => {
+        // Drop empty assistant messages with no tool calls (some providers reject them).
+        if (msg.role === 'assistant' && !msg.tool_calls) {
+          if (typeof msg.content === 'string' && msg.content.trim().length === 0) {
+            return false;
+          }
+        }
+        return true;
+      })
       .map((msg) => ({
         role: msg.role,
         content: msg.content,
